@@ -1,0 +1,10 @@
+head -n 1 iris.csv
+tail -n +2 iris.csv
+sed 's/"Setosa"/1/; s/"Versicolor"/2/; s/"Virginica"/3/' iris.csv
+tail -n +2 iris.csv | cut -d ',' -f 5 | tr -d '"' | sort | uniq
+LC_NUMERIC=C awk -F, 'NR>1 { print $1+$2+$3+$4 }' iris.csv
+LC_NUMERIC=C awk -F, 'NR>1 { s += $2; n++ } END { print s/n }' iris.csv
+LC_NUMERIC=C awk -F, 'NR>1 && $4 > max { max = $4; line = $0 } END { print line }' iris.csv
+LC_NUMERIC=C awk -F, 'NR>1 && $1 > 7 { print $5 }' iris.csv | tr -d '"' | sort | uniq
+LC_NUMERIC=C awk -F, 'NR>1 { printf "%d\t%d\t%d\t%d\t%s\n", $1, $2, $3, $4, $5 }' iris.csv
+(head -n 1 iris.csv; tail -n +2 iris.csv | shuf) > iris_shuf.csv
