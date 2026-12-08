@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+
+get_cpu() {
+    local cpu
+    cpu=$(awk -F': ' '/^model name/ {print $2; exit}' /proc/cpuinfo)
+    echo "CPU: ${cpu:-N/A}"
+}
+
+get_ram() {
+    local ram
+    ram=$(LC_ALL=C free -m | awk '/^Mem:/ {printf "%d / %d MiB (%d%% used)", $3, $2, ($3 * 100) / $2}')
+    echo "RAM: $ram"
+}
+
+get_load() {
+    local load
+    load=$(LC_ALL=C uptime | awk -F'load average: ' '{print $2}')
+    echo "Load: $load"
+}
+
+get_uptime() {
+    local up
+    up=$(LC_ALL=C uptime -p | sed 's/^up //')
+    echo "Uptime: $up"
+}
+
+get_kernel() {
+    echo "Kernel: $(uname -r)"
+}
+
+get_gpu() {
+    local gpu
+    gpu=$(lspci | grep -iE 'vga|3d|display' | sed -E 's/^[^ ]+ [^:]+: //' | paste -sd ', ')
+    echo "GPU: ${gpu:-N/A}"
+}
+
+get_user() {
+    echo "User: ${USER:-$(whoami)}"
+}
+
+get_shell() {
+    echo "Shell: $(basename "$SHELL")"
+}
+
+get_processes() {
+    echo "Processes: $(ps -e --no-headers | wc -l)"
+}
+
+get_threads() {
+    echo "Threads: $(ps -eL --no-headers | wc -l)"
+}
+
+get_ip() {
+    local ips
+    ips=$(ip -o -4 addr show | awk '{print $4}' | paste -sd ' ')
+    echo "IP: ${ips:-N/A}"
+}
+
+get_dns() {
+    local dns
+    dns=$(awk '/^nameserver/ {print $2}' /etc/resolv.conf | paste -sd ' ')
+    echo "DNS: ${dns:-N/A}"
+}
+
+get_internet() {
+    if timeout 1 ping -c 1 8.8.8.8 &>/dev/null; then
+        echo "Internet: OK"
+    else
+        echo "Internet: FAIL"
+    fi
+}
+
+print_all() {
+    get_cpu
+    get_ram
+    get_load
+    get_uptime
+    get_kernel
+    get_gpu
+    get_user
+    get_shell
+    get_processes
+    get_threads
+    get_ip
+    get_dns
+    get_internet
+}
+
+if [[ $# -eq 0 ]]; then
+    print_all
+    exit 0
+fi
+
+exit_code=0
+
+for arg in "$@"; do
+    case "${arg,,}" in
+        cpu)       get_cpu ;;
+        ram)       get_ram ;;
+        load)      get_load ;;
+        uptime)    get_uptime ;;
+        kernel)    get_kernel ;;
+        gpu)       get_gpu ;;
+        user)      get_user ;;
+        shell)     get_shell ;;
+        processes) get_processes ;;
+        threads)   get_threads ;;
+        ip)        get_ip ;;
+        dns)       get_dns ;;
+        internet)  get_internet ;;
+        *)
+            echo "Unknown argument: $arg" >&2
+            exit_code=1
+            ;;
+    esac
+done
+
+exit "$exit_code"
+
